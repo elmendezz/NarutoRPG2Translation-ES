@@ -58,41 +58,41 @@ print_list equ 0x02029104
 
   LOAD_STR:
   ;0x020913d8 "を　ロードしますか？|　はい　　　いいえ"
-  .ascii "Load %s?" :: .db 0x0a :: .asciiz "    Yes            No"
+  .ascii "Cargar %s?" :: .db 0x0a :: .asciiz "    Si             No"
   DELETE_STR:
   ;0x02091480 "を　さくじょしますか？|　はい　　　いいえ"
-  .ascii "Delete %s?" :: .db 0x0a :: .asciiz "    Yes            No"
+  .ascii "Borrar %s?" :: .db 0x0a :: .asciiz "    Si             No"
   OVERWRITE_STR:
   ;0x020914d8 "のデータに　うわがきしますか？|　はい　　　いいえ"
-  .ascii "Overwrite %s?" :: .db 0x0a :: .asciiz "    Yes            No"
+  .ascii "Sobrescribir %s?" :: .db 0x0a :: .asciiz "    Si             No"
 
   BUY_STR:
   ;0x0208eeb0 "　を<u48>こ　かいました$$"
-  .ascii "Bought " :: .db 0x02 :: .db 0x30 :: .ascii "of %c%c%s%s." :: .db 0x03 :: .db 0x01 :: .db 0x00
+  .ascii "Comprado " :: .db 0x02 :: .db 0x30 :: .ascii "de %c%c%s%s." :: .db 0x03 :: .db 0x01 :: .db 0x00
   SELL_STR:
   ;0x0208eec8 "　を<u48>こ　うりました$$"
-  .ascii "Sold " :: .db 0x02 :: .db 0x30 :: .ascii "of %c%c%s%s." :: .db 0x03 :: .db 0x01 :: .db 0x00
+  .ascii "Vendido " :: .db 0x02 :: .db 0x30 :: .ascii "de %c%c%s%s." :: .db 0x03 :: .db 0x01 :: .db 0x00
   SELL_CONFIRM_STR:
   ;0x0208ef6c "　を<u48>こ　うりますか？|　　はい　　いいえ"
-  .ascii "Sell " :: .db 0x02 :: .db 0x30 :: .ascii "of %c%c%s%s?" :: .db 0x0a :: .asciiz "       Yes       No"
+  .ascii "Vender " :: .db 0x02 :: .db 0x30 :: .ascii "de %c%c%s%s?" :: .db 0x0a :: .asciiz "       Si        No"
   BUY_CONFIRM_STR:
   ;0x0208ef98 "　を　<u48>こ　かいますか？|　　はい　　いいえ"
-  .ascii "Buy " :: .db 0x02 :: .db 0x30 :: .ascii "of %c%c%s%s?" :: .db 0x0a :: .asciiz "       Yes       No"
+  .ascii "Comprar " :: .db 0x02 :: .db 0x30 :: .ascii "de %c%c%s%s?" :: .db 0x0a :: .asciiz "       Si        No"
   EQUIP_STR:
   ;0x0208eee0 "の　そうびをへんこうしました$$"
-  .ascii "Changed the equipment on %s." :: .db 0x03 :: .db 0x01 :: .db 0x00
+  .ascii "Cambio el equipo de %s." :: .db 0x03 :: .db 0x01 :: .db 0x00
   EQUIP_CONFIRM_STR:
   ;0x0208ef44 "　をそうびしますか？|　　はい　　いいえ"
-  .ascii "Equip %c%c%s%s?" :: .db 0x0a :: .asciiz "       Yes       No"
+  .ascii "Equipar %c%c%s%s?" :: .db 0x0a :: .asciiz "       Si        No"
   EQUIP_SELECT_STR:
   ;0x0208f0bc "　をだれにそうびしますか？|カーソルでえらんでください$$"
-  .ascii "Who will equip %c%c%s%s?" :: .db 0x0a :: .ascii "Use the cursor to select." :: .db 0x03 :: .db 0x01 :: .db 0x00
+  .ascii "Quien equipara a %c%c%s%s?" :: .db 0x0a :: .ascii "Usa el cursor para elegir." :: .db 0x03 :: .db 0x01 :: .db 0x00
   CHEMISTRY_UP_STR:
   ;0x0208d940 "とのあいしょうがあがった！"
-  .asciiz "Chemistry with %s has gone up!"
+  .asciiz "La quimica con %s aumento!"
   CHEMISTRY_DOWN_STR:
   ;0x0208d940 "とのあいしょうがさがった！"
-  .asciiz "Chemistry with %s has gone down!"
+  .asciiz "La quimica con %s disminuyo!"
   GAINED_SPRINTF_STR:
   .asciiz "%s%s%s"
 
@@ -220,10 +220,36 @@ print_list equ 0x02029104
   pop {r0,r1,r3,r4}
   bx lr
   @@noascii:
-  mov r1,0x8
+  ;SJIS char width from ESW table (default 8); r0 = VWF_DATA ptr
+  bl ESW_WIDTH
   strb r1,[r0,VWF_CHAR_LENGTH]
   b @@return
   .pool
+
+  ;ESW_WIDTH: r0 = VWF_DATA ptr in, r1 = char width out.
+  ;Clobbers r1-r4 (saved by VWF_BEGIN and its wrappers); preserves r0.
+  ;Entry: rev SJIS code u16 + width u8 + pad u8 (pad keeps LDRH aligned).
+  ;Sentinel code 0 has width 8, so unknown SJIS chars default to 8.
+  ESW_WIDTH:
+  ldr r3,[r0,VWF_CHAR]
+  ldr r2,=ESW_TABLE
+  @@loop:
+  ldrh r4,[r2],0x4
+  cmp r4,0x0
+  beq @@found
+  cmp r4,r3
+  bne @@loop
+  @@found:
+  ldrb r1,[r2,-0x2]
+  bx lr
+  .pool
+
+  ESW_TABLE:
+  ;Code bytes are SJIS byte order (= rev u16 when loaded with LDRH)
+  .db 0x8D :: .db 0x55 :: .db 0x2 :: .db 0x0 ;i-acute SJIS 8D55 rev 558D -> 2 (surrogate idx 226)
+  .db 0x83 :: .db 0x88 :: .db 0x4 :: .db 0x0 ;inverted ! SJIS 8388 rev 8883 -> 4
+  .db 0x82 :: .db 0xC0 :: .db 0x4 :: .db 0x0 ;I-acute SJIS 82C0 rev C082 -> 4 (surrogate idx 67)
+  .db 0x0 :: .db 0x0 :: .db 0x8 :: .db 0x0 ;sentinel -> default 8
 
   VWF:
   ;r0 = size multiplier (0x2 or 0x3)
