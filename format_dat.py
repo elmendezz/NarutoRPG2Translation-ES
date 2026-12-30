@@ -12,6 +12,25 @@ wordwrapbattle = 118
 # Wordwrapping value for battle messages
 wordwrapbattlemsg = 206
 
+ES_SJIS_MAP = {
+    "¡": bytes.fromhex("8388"),
+    "á": bytes.fromhex("93B4"),
+    "é": bytes.fromhex("8E40"),
+    "í": bytes.fromhex("91AE"),
+    "ó": bytes.fromhex("8392"),
+    "ú": bytes.fromhex("E080"),
+    "ñ": bytes.fromhex("9764"),
+    "ü": bytes.fromhex("8AD9"),
+    "Á": bytes.fromhex("96F2"),
+    "É": bytes.fromhex("9190"),
+    "Í": bytes.fromhex("8B6A"),
+    "Ó": bytes.fromhex("8D5B"),
+    "Ú": bytes.fromhex("93BB"),
+    "Ñ": bytes.fromhex("8364"),
+    "¿": bytes.fromhex("89E6"),
+    "º": bytes.fromhex("8361"),
+}
+
 
 def extract(data):
     datfolder = data + "extract/data/rom/text/"
@@ -286,6 +305,8 @@ def readFontGlyphs(file):
             if asciicount < 0x7f:
                 glyphs[chr(asciicount)] = glyph
                 asciicount += 1
+        for c in ES_SJIS_MAP:
+            glyphs[c] = common.FontGlyph(0, 8, 8)
     return glyphs
 
 
@@ -589,7 +610,7 @@ def writeShiftJIS(f, s, maxlen=-1, silent=False):
                 i += nbytes
                 f.write(bytes.fromhex(code))
         else:
-            chardata = c.encode("shift_jis")
+            chardata = ES_SJIS_MAP[c] if c in ES_SJIS_MAP else c.encode("shift_jis")
             if maxlen > 0 and i + len(chardata) > maxlen:
                 if not silent:
                     logLongError("chr", x, s, maxlen)
