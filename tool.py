@@ -6,7 +6,7 @@ import ndspy.soundStream
 from editor import EditorApp
 from hacktools import common, nds
 
-version = "1.1.0"
+version = "1.2.0"
 data = "NarutoRPG2Data/"
 romfile = "naruto.nds"
 rompatch = data + "naruto_patched.nds"
@@ -105,7 +105,7 @@ def repack(no_rom, bin, dat, img, snd):
     if not no_rom:
         if os.path.isdir(replacefolder):
             common.mergeFolder(replacefolder, outfolder)
-        nds.editBannerTitle(bannerfile, "Naruto RPG 2\n~Chidori VS Rasengan~\nTOMY")
+        nds.editBannerTitle(bannerfile, f"Naruto RPG 2\n~Chidori VS Rasengan~ ES v{version}\nTOMY")
         nds.repackRom(romfile, rompatch, outfolder, patchfile)
 
 
