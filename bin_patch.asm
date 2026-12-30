@@ -220,28 +220,23 @@ print_list equ 0x02029104
   pop {r0,r1,r3,r4}
   bx lr
   @@noascii:
-  ;SJIS char width from ESW table (default 8); r0 = VWF_DATA ptr
-  bl ESW_WIDTH
-  strb r1,[r0,VWF_CHAR_LENGTH]
-  b @@return
-  .pool
-
-  ;ESW_WIDTH: r0 = VWF_DATA ptr in, r1 = char width out.
-  ;Clobbers r1-r4 (saved by VWF_BEGIN and its wrappers); preserves r0.
-  ;Entry: rev SJIS code u16 + width u8 + pad u8 (pad keeps LDRH aligned).
+  ;SJIS char width from ESW table (default 8); r0 = VWF_DATA ptr.
+  ;Inline search: NO bl here, lr holds the caller's return address and
+  ;@@return does bx lr. Entry: rev SJIS code u16 + width u8 + pad u8.
   ;Sentinel code 0 has width 8, so unknown SJIS chars default to 8.
-  ESW_WIDTH:
+  ;Clobbers r1-r4 (r0,r1,r3,r4 saved by VWF_BEGIN; r2 by the wrappers).
   ldr r3,[r0,VWF_CHAR]
   ldr r2,=ESW_TABLE
-  @@loop:
+  @@eswloop:
   ldrh r4,[r2],0x4
   cmp r4,0x0
-  beq @@found
+  beq @@eswfound
   cmp r4,r3
-  bne @@loop
-  @@found:
+  bne @@eswloop
+  @@eswfound:
   ldrb r1,[r2,-0x2]
-  bx lr
+  strb r1,[r0,VWF_CHAR_LENGTH]
+  b @@return
   .pool
 
   ESW_TABLE:
