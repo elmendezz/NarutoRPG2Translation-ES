@@ -1,0 +1,136 @@
+# Naruto RPG 2 — Port ES (AGTTeam) — Estado Wave 2: clones e inventario · Wave 3: traducción ES
+
+Fecha: 2026-12-29. Alcance de esta wave: SOLO clonar e inventariar. Sin instalar nada.
+
+## 1. Repositorios clonados (verificado)
+
+| Repo local | Origen | HEAD | Último commit (`log -1 --oneline`) | `status --porcelain` |
+|---|---|---|---|---|
+| `C:\Users\Admin\NarutoRPG2Translation` | `https://github.com/AGTTeam/NarutoRPG2Translation.git` | `3dabce3180acec65a98be6076e6e4f8380fb3c22` | `3dabce3 Update README.md` | limpio tras el clon (salida vacía) |
+| `C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data` | `https://github.com/AGTTeam/NarutoRPG2Data.git` | `6487463c57e2a35116a6c2ddeeb0230b7b6e3932` | `6487463 Update build.yml` | limpio tras el clon (salida vacía); ver §5(d): luego se añadió 1 línea de marcador en `patch_readme.txt` |
+
+Comandos exactos ejecutados (todos exit 0):
+
+```powershell
+git clone https://github.com/AGTTeam/NarutoRPG2Translation.git C:\Users\Admin\NarutoRPG2Translation   # EXIT_CODE:0
+git clone https://github.com/AGTTeam/NarutoRPG2Data.git C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data   # EXIT_CODE:0
+git -C C:\Users\Admin\NarutoRPG2Translation rev-parse HEAD            # 3dabce3180acec65a98be6076e6e4f8380fb3c22
+git -C C:\Users\Admin\NarutoRPG2Translation log -1 --oneline          # 3dabce3 Update README.md
+git -C C:\Users\Admin\NarutoRPG2Translation remote get-url origin     # https://github.com/AGTTeam/NarutoRPG2Translation.git
+git -C C:\Users\Admin\NarutoRPG2Translation status --porcelain        # (vacío)
+git -C C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data rev-parse HEAD          # 6487463c57e2a35116a6c2ddeeb0230b7b6e3932
+git -C C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data log -1 --oneline         # 6487463 Update build.yml
+git -C C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data remote get-url origin    # https://github.com/AGTTeam/NarutoRPG2Data.git
+git -C C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data status --porcelain       # (vacío en el momento de la verificación)
+```
+
+Nota: antes de clonar se comprobó que `C:\Users\Admin\NarutoRPG2Translation` no existía (`NOT_EXISTS`), así que no hubo carpeta previa ni borrado.
+
+NO ejecutado en esta lane (prohibido): `pipenv sync`/`pipenv install`, `pip install`, `run_windows.bat`, `tool.py extract/repack`, descarga de ninguna ROM.
+
+## 2. Inventario de qué traducir al español
+
+Método (solo lectura, python stdlib, sin modificar originales): se recorrieron `NarutoRPG2Data/dat_input/**/*.dat` y los `.txt` de la raíz de `NarutoRPG2Data`. Una línea cuenta como «con `=`» si contiene `=`; cuenta como «EN no vacío» si el texto tras el primer `=` no está vacío tras retirar el comentario final (`#...`, según README del repo de herramientas) y hacer strip. Formato en disco: líneas `JP=EN` en UTF-8 (la ROM va en Shift-JIS; eso es del repack, no de estos ficheros).
+
+Primer script de inventario: imprimió todos los conteos y después falló al imprimir muestras JP en consola cp1252 (`UnicodeEncodeError`, EXIT_CODE:1) — fallo solo de la impresión de muestras. Se relanzó la versión compacta sin muestras JP, que reprodujo los mismos totales con EXIT_CODE:0. Esos totales son los de abajo.
+
+### 2.1 `dat_input/` — 195 ficheros `.dat`, 7.012 líneas con `=`, **6.900 líneas EN no vacías**
+
+| Subcarpeta (relativa a `dat_input/`) | `.dat` | Líneas EN no vacías |
+|---|---:|---:|
+| `msgmap/scene` | 41 | 2.755 |
+| `msgmap` (raíz) | 65 | 1.209 |
+| `msgmap/onsen` | 57 | 676 |
+| `msginst` | 6 | 1.006 |
+| `param` | 4 | 684 |
+| `msgcutin` | 1 | 360 |
+| `msgbattle` | 11 | 97 |
+| `msgchrname` | 1 | 53 |
+| `msgmenu` | 6 | 46 |
+| `msgkuchiyose` | 1 | 14 |
+| `msgstaffroll` | 2 | 0 |
+| **Total** | **195** | **6.900** |
+
+Desglose útil dentro de `msgmap` (para lotes disjuntos):
+
+- `msgmap/scene`: `dj_*` = 23 ficheros / 1.788 EN; `mp_*` = 18 ficheros / 967 EN.
+- `msgmap` raíz: `dj_*` = 27 ficheros / 669 EN; `mp_*` = 38 ficheros / 540 EN.
+- `msgmap/onsen`: 57 ficheros / 676 EN (todos `msg_map_onsen*.dat`).
+
+Fichero `.dat` mayor: `msgcutin/msg_cutin.dat` (360 EN). `msgstaffroll` tiene 2 ficheros con 0 líneas EN (sin `=`): quedan fuera del conteo; revisar en wave posterior cómo se generan (en `format_dat.py` el staffroll se trata aparte), no asumir que haya texto traducible ahí.
+
+### 2.2 `.txt` de la raíz de `NarutoRPG2Data`
+
+| Fichero | Bytes | Líneas con `=` | EN no vacío | ¿Texto a traducir? |
+|---|---:|---:|---:|---|
+| `bin_input.txt` | 22.232 | 336 | 334 | Sí (cadenas binarias/menús; 61 con `<...>` y 59 con `|` en el lado EN) |
+| `Image_Text.txt` | 4.785 | 68 | 68 | Sí (textos de imágenes) |
+| `font_input.txt` | 7.026 | 792 | 792 | **No es prosa**: tabla carácter→índice de glifo. No traducir línea a línea; ver bloqueo (c) |
+| `fontconfig.txt` | 678 | 95 | 95 | **No es prosa**: config de fuente/tamaños de glifo |
+| `fontconfigsmall.txt` | 729 | 95 | 95 | **No es prosa**: config de fuente pequeña |
+| `hack_readme.txt` | 5.553 | 8 | 8 | Sí, como texto completo (el conteo `=` solo detecta 8 encabezados `=Hacking=` etc.; el cuerpo es prosa libre) |
+| `patch_readme.txt` | 9.104 | 19 | 19 | Sí, como texto completo (idem: los 19 `=` son encabezados; el cuerpo es prosa libre) |
+
+Totales crudos de raíz: 1.413 líneas con `=` / 1.411 EN no vacío. **Ojo:** sumar eso a los `.dat` (6.900 + 1.411 = 8.311) infla el trabajo real, porque 982 de esas líneas son tablas de fuente/config. Trabajo de traducción propiamente dicho: **6.900 (.dat) + 334 (`bin_input.txt`) + 68 (`Image_Text.txt`) = 7.302 líneas `=`**, más los dos readme como texto completo aparte.
+
+## 3. Plan de lotes de traducción (lanes paralelas posteriores, disjuntos por fichero)
+
+Cada lote = un conjunto de ficheros completo y sin solape con los demás. Ningún texto se ha tocado en esta wave.
+
+| Lote | Ficheros | EN aprox. | Notas |
+|---|---|---:|---|
+| L01-`param` | `param/` (4: item_data 254, jyutu_data 280, mon_param 90, kumite_data 60) | 684 | Nombres con tope duro (§4): traducir corto, revisar bytes SJIS |
+| L02-`msginst` | `msginst/` (6) | 1.006 | Descripciones de ítems/jutsus; también con topes en varios (§4) |
+| L03-`misc-corto` | `msgcutin/` (1: 360) + `msgbattle/` (11: 97) + `msgchrname/` (1: 53) + `msgmenu/` (6: 46) + `msgkuchiyose/` (1: 14) | 570 | `msgchrname` tope 11 (§4) |
+| L04-`msgmap-dj` | `msgmap/msg_*dj_*o.dat` y afines `dj_*` en raíz de `msgmap/scene` NO; solo `msgmap/` raíz `dj_*` (27) | 669 | Diálogos de campo (overworld) |
+| L05-`msgmap-mp` | `msgmap/` raíz `mp_*` (38) | 540 | Diálogos de campo (resto de escenas de mapa) |
+| L06-`onsen` | `msgmap/onsen/` (57) | 676 | Mensajes repetitivos de aguas termales |
+| L07-`scene-mp` | `msgmap/scene/*mp_*` (18) | 967 | Escenas narrativas largas |
+| L08-`scene-dj-A` | Primeros 12 `msgmap/scene/*dj_*` por orden alfabético (`msg_map_dj_000s#...` … `msg_map_dj_018s.dat`) | 1.081 | Lista exacta en el script de inventario; asignar por nombre de fichero, sin solape con L09 |
+| L09-`scene-dj-B` | Resto de `msgmap/scene/*dj_*` (11: `msg_map_dj_019s.dat` … `msg_map_dj_029s#...`) | 707 | Idem |
+| L10-`bin+img` | `bin_input.txt` (334 EN) + `Image_Text.txt` (68 EN) en raíz de `NarutoRPG2Data` | 402 | `bin_input` lleva controles `<...>`/`|`; `Image_Text` exige además rehacer imágenes (work_IMG) en wave de repack |
+| L11-`readmes` | `patch_readme.txt` + `hack_readme.txt` (texto completo, no por líneas `=`) | — | Incluir el marcador de crédito §5(d) |
+
+`msgstaffroll/` (0 EN) queda fuera de los lotes hasta confirmar cómo se genera su texto.
+
+## 4. Seguridad de formato (observado, sin cambios en esta wave)
+
+Todo esto se comprobó leyendo `format_dat.py` y muestras de los `.dat`; no se ha modificado ningún texto.
+
+- **Controles `<...>`**: aparecen en el lado EN de **5.363 de las 6.900** líneas `.dat` (p. ej. `<blue>`, `<black>`, `<narrator>`, `<small_kakashi>`). Son códigos del juego: hay que conservarlos tal cual, en el mismo sitio respecto al texto.
+- **Saltos forzados `|`**: en **956** líneas EN de `.dat` (y 59 en `bin_input.txt`). El README de herramientas confirma que `|` fuerza salto de línea (el resto se auto-wordwrap). Conservarlos donde el inglés los trae; en español pueden hacer falta más/menos según longitud.
+- **Reemplazos `'`→`^` y `"`→`{`** (verificado en `format_dat.py:482-486`, `writeShiftJISBIN`): `'` → `^`, `’` → `^`, `"` → `{`, `“` → `{`, `”` → `}`. Es decir, comillas/apóstrofes tipográficos se mapean a glifos ASCII especiales del juego. En ES habrá que decidir estilo (evitar `'` y `"` directos o asumir el mapeo); el encoder los convertirá igualmente.
+- **Topes de longitud** (referencia, de `fixedfiles` en `format_dat.py:292-314` — «(item size, max str size)», valores conservadores): `msg_chrname` máx. `0xb`=11; `item_data`/`jyutu_data`/`kumite_data` máx. `0x19`=25; `mon_param` máx. `0x11`=17; `msgmenu/*` entre `0x15`=21 y `0x5c`=92 según fichero; `msginst/*` entre `0x11`=17 y `0x5c`=92. Cita del briefing de explorer: «nombres 11/25 bytes SJIS» — coherente con `0xb`/`0x19` de arriba, pero en esta wave no se ha medido byte a byte: antes de repack hay que validar la longitud SJIS de cada cadena ES contra estos topes.
+- **Wordwrap automático** en `dat_input` (README de herramientas): no hace falta partir líneas a mano salvo con `|`, pero el ancho está fijado en `format_dat.py` (`wordwrapformation = 112`, `wordwrapbattle = 118`, líneas 9-11): el español tiende a ser más largo que el inglés, así que cabe esperar ajustes por pantalla en la revisión.
+
+## 5. Bloqueos y pendientes (avisos antes de seguir)
+
+a) **Falta la ROM JP `naruto.nds`** (legal, aportada por el usuario) para cualquier `extract`/`repack` y para probar el parche. No se ha descargado ninguna ROM. Sin ella solo se puede traducir texto en crudo.
+
+b) **Instalación pendiente: `pipenv sync`** — NO ejecutado. Hay que avisar al usuario antes de instalar dependencias (consta `Pipfile`/`Pipfile.lock` en el repo de herramientas y el README indica `pipenv sync` + `pipenv run python tool.py extract|repack`). Nada instalado en esta wave.
+
+c) **Acentos/ñ: NO resuelto.** El texto en disco es UTF-8, pero la ROM es Shift-JIS y la fuente se define por glifos (`font_input.txt`: 792 líneas carácter→índice, más `fontconfig.txt`/`fontconfigsmall.txt`). Caracteres españoles (`á é í ó ú ñ ¡ ¿ ü`) probablemente carecen de glifo SJIS/fuente: el repack ES necesitará añadir glifos nuevos y/o tabla de codificación propia. No dar por hecho que `á`/`ñ` «entren» sin ese trabajo. **Decisión del usuario (Wave 3): «Con acentos + glifos»** — el texto ES en disco va en UTF-8 con acentos/ñ/¡¿ correctos en todo el lote; los glifos y el encoder Shift-JIS se resuelven en la wave de repack (pendiente, §5a/b).
+
+d) **Crédito ES aplicado.** `patch_readme.txt` SÍ es el fichero de créditos (sección «PATCH CREDITS», líneas 144-162 en el original: Hacking / Translation / Proofreading / Special Thanks). Bajo `=Translation=` se añadió:
+
+```
+=Spanish Port (ES)=
+ elmendezz
+```
+
+El usuario fijó su nombre exacto, `elmendezz`; el marcador `PENDIENTE-NOMBRE-USUARIO` fue sustituido (verificado: ` elmendezz` ×1 en `patch_readme.txt:156`, marcador ×0). La subida prevista es a repos nuevos bajo la cuenta GitHub `elmendezz` (`NarutoRPG2Translation-ES` y `NarutoRPG2Data-ES`), con este crédito en el readme.
+
+## 6. Archivos tocados en esta wave
+
+- Nuevos (clones): todo `C:\Users\Admin\NarutoRPG2Translation\` (herramientas) y `C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data\` (datos).
+- Creado: `C:\Users\Admin\NarutoRPG2Translation\ES_PORT_STATUS.md` (este fichero; único fichero nuevo creado a propósito).
+- Editado (1 línea de marcador, §5d): `C:\Users\Admin\NarutoRPG2Translation\NarutoRPG2Data\patch_readme.txt`.
+- Nada fuera de `C:\Users\Admin\NarutoRPG2Translation\` ha sido modificado (solo lecturas).
+
+## 7. Wave 3 — traducción ES completada (revisión final)
+
+- **Alcance:** 11 lotes L01–L11 en paralelo; **193 ficheros cambiados** en el repo Data (189 `.dat` + `bin_input.txt`, `Image_Text.txt`, `patch_readme.txt`, `hack_readme.txt`). Diff vs HEAD `6487463`: 7.020 inserciones / 7.017 borrados antes del arreglo S2 (7.030 / 7.027 tras él).
+- **Reglas aplicadas en todos los lotes:** solo el lado EN tras el primer `=`; lado JP idéntico; misma línea/orden; secuencia `<...>` y nº `|` iguales que el EN de HEAD; comentarios `#...` intactos; sin `'`, `"` ni comillas tipográficas en el ES (antes de `#`); `áéíóúüñ¡¿` en UTF-8 (§5c); nombres propios y técnicas en romaji sin cambio; `DUMMY MESSAGE` → `MENSAJE DE PRUEBA` ×63, `MENSAJE FICTICIO` ×0.
+- **Revisión final (`team-reviewer`):** `JP_DIFF=0`, líneas sin `=` alteradas `0`, BOM `0` mismatches, mismatches de tokens ES≠EN `0` (las divergencias JP≠EN son preexistentes en HEAD y el ES sigue al EN), prohibidos `0`, violaciones de topes `0`, sin instalación (0 venv/`__pycache__`/`*.nds`/`*.xdelta`). Residuos EN=ES: 321 clasificados (168 puntuación/tag/símbolo, 23 interjecciones, 117 nombres propios/préstamos, 3 homógrafos ES, **10 injustificados**).
+- **Único defecto bloqueante (S2) y su arreglo:** los 10 residuos injustificados eran monosílabos en inglés de L01 (`param`) mantenidos por una regla ES≤EN innecesaria. Arreglo directo del orquestador, verificado con `rg` (viejos ×0, nuevos ×10, exit 0) y diff de `param` 635/635: `Bone→Hueso`, `Fan→Abanico`, `Nunchuk→Nunchaku`, `None→Ninguno` (item_data); `Guts→Agallas`, `Roar→Rugido` (jyutu_data); `Snake→Serpiente`, `Bat→Murciélago`, `Leech→Sanguijuela`, `Thief→Ladrón` (mon_param). Todos caben en sus topes (25 ítem/jutsu, 17 monstruo). Re-verificación del reviewer sobre este arreglo: **S2 CERRADO — Wave 3 APROBADA** (salvo pendientes fuera de wave).
+- **Pendientes (fuera de Wave 3, no bloquean el texto):** (a) ROM JP `naruto.nds` aportada por el usuario; (b) `pipenv sync` **sin ejecutar** — avisar antes de instalar nada; (c) glifos/encoder de acentos para el repack; (d) 141 imágenes de `work_ACG` con texto sin rehacer (glosas ES ya en `Image_Text.txt`); (e) `msgstaffroll` (0 líneas `=`, intacto); (f) subida a GitHub: identidad git local ya es `elmendezz`, pero `NarutoRPG2Translation-ES` y `NarutoRPG2Data-ES` aún no existen (`git ls-remote` exit 128 en ambos) y `gh` no está instalado — crearlos vacíos en la web o avisar antes de instalar `gh`.
